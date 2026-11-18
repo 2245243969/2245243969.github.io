@@ -1,0 +1,46 @@
+{
+  "kind": "musing",
+  "figures": {
+    "poster": {
+      "id": "concert-poster",
+      "image": "assets/images/yuja-wang-mahler-chamber-orchestra/poster.jpg",
+      "caption": "王羽佳与马勒室内乐团音乐会海报。",
+      "caption_en": "The concert poster: Yuja Wang and the Mahler Chamber Orchestra.",
+      "width": 1280,
+      "height": 1707,
+      "max_width": 420
+    },
+    "programme": {
+      "id": "concert-programme",
+      "image": "assets/images/yuja-wang-mahler-chamber-orchestra/programme.jpg",
+      "caption": "入场后的节目册与小伙伴。",
+      "caption_en": "The programme and a little companion in the concert hall.",
+      "width": 1707,
+      "height": 1280
+    },
+    "concert-hall": {
+      "id": "concert-hall",
+      "image": "assets/images/yuja-wang-mahler-chamber-orchestra/concert-hall.jpg",
+      "caption": "国家大剧院音乐厅，等待开场。",
+      "caption_en": "Waiting for the concert to begin at the NCPA Concert Hall.",
+      "width": 1707,
+      "height": 1280
+    },
+    "stage": {
+      "id": "concert-stage",
+      "image": "assets/images/yuja-wang-mahler-chamber-orchestra/stage.jpg",
+      "caption": "钢琴旁的舞台瞬间。",
+      "caption_en": "A moment on stage beside the piano.",
+      "width": 1702,
+      "height": 1276
+    },
+    "curtain-call": {
+      "id": "concert-curtain-call",
+      "image": "assets/images/yuja-wang-mahler-chamber-orchestra/curtain-call.jpg",
+      "caption": "谢幕时的舞台。",
+      "caption_en": "The stage at the curtain call.",
+      "width": 1702,
+      "height": 1276
+    }
+  }
+}
