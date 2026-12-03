@@ -1,0 +1,79 @@
+{
+  "kind": "musing",
+  "figures": {
+    "seaside-houses": {
+      "id": "shengsi-seaside-houses",
+      "image": "assets/images/zhoushan-shengsi-2026/seaside-houses.jpg",
+      "caption": "海边的屋顶，远处的船。",
+      "caption_en": "Seaside rooftops and boats on the horizon.",
+      "width": 4032,
+      "height": 3024
+    },
+    "pastel-shore": {
+      "id": "shengsi-pastel-shore",
+      "image": "assets/images/zhoushan-shengsi-2026/pastel-shore.jpg",
+      "caption": "浅粉色的天空映在湿润的沙滩上。",
+      "caption_en": "A pale pink sky reflected on the wet sand.",
+      "width": 3024,
+      "height": 4032,
+      "max_width": 520
+    },
+    "rolling-waves": {
+      "id": "shengsi-rolling-waves",
+      "image": "assets/images/zhoushan-shengsi-2026/rolling-waves.jpg",
+      "caption": "一层层涌向岸边的海浪。",
+      "caption_en": "Waves rolling towards the shore.",
+      "width": 4032,
+      "height": 3024
+    },
+    "coastal-path": {
+      "id": "shengsi-coastal-path",
+      "image": "assets/images/zhoushan-shengsi-2026/coastal-path.jpg",
+      "caption": "沿着岩岸蜿蜒的木栈道。",
+      "caption_en": "A wooden walkway winding along the rocky coast.",
+      "width": 4032,
+      "height": 3024
+    },
+    "curving-beach": {
+      "id": "shengsi-curving-beach",
+      "image": "assets/images/zhoushan-shengsi-2026/curving-beach.jpg",
+      "caption": "从高处望向海湾，浪线沿着沙滩铺开。",
+      "caption_en": "A view over the bay, with lines of surf following the beach.",
+      "width": 4032,
+      "height": 3024
+    },
+    "surf-and-cliff": {
+      "id": "shengsi-surf-and-cliff",
+      "image": "assets/images/zhoushan-shengsi-2026/surf-and-cliff.jpg",
+      "caption": "海浪撞上岩壁，水花在阳光里溅起。",
+      "caption_en": "Sunlit spray as a wave strikes the cliff.",
+      "width": 4032,
+      "height": 3024
+    },
+    "fishing-harbour": {
+      "id": "shengsi-fishing-harbour",
+      "image": "assets/images/zhoushan-shengsi-2026/fishing-harbour.jpg",
+      "caption": "停泊的渔船与山坡上的房屋。",
+      "caption_en": "Moored fishing boats and houses on the hillside.",
+      "width": 4032,
+      "height": 3024
+    },
+    "old-village": {
+      "id": "shengsi-old-village",
+      "image": "assets/images/zhoushan-shengsi-2026/old-village.jpg",
+      "caption": "藤蔓攀着旧墙，石阶通向山坡上的村落。",
+      "caption_en": "Vines on old walls and stone steps leading into the hillside village.",
+      "width": 4284,
+      "height": 5712,
+      "max_width": 520
+    },
+    "island-bridge": {
+      "id": "shengsi-island-bridge",
+      "image": "assets/images/zhoushan-shengsi-2026/island-bridge.jpg",
+      "caption": "蓝色桥塔、海面与岛上的白色房屋。",
+      "caption_en": "Blue bridge towers, open water, and white houses on the island.",
+      "width": 4032,
+      "height": 3024
+    }
+  }
+}
