@@ -35,9 +35,12 @@ BLOG_CATEGORIES = {
     '概念理解': 'post/concepts/index.html',
     '碎碎念': 'post/musings/index.html',
 }
-# Compatibility for the Shengsi album uploaded without its folders.
-# The normal content directory takes priority if the files are later moved.
-FLAT_LIFE_UPLOADS = ('zhoushan-shengsi-2026',)
+# Support the explicitly packaged root uploads as well as normal content folders.
+# Normal content and asset paths take priority if both copies exist.
+FLAT_UPLOADS = {
+    'zhoushan-shengsi-2026': 'life',
+    'llm-wiki': 'blog',
+}
 
 
 def bilingual(text: str) -> str:
@@ -176,10 +179,11 @@ def load_posts() -> list[dict]:
     posts = []
     sources = [(source, 'blog') for source in (ROOT / 'content/posts').glob('*.md')]
     sources += [(source, 'life') for source in (ROOT / 'content/life').glob('*.md')]
-    for slug in FLAT_LIFE_UPLOADS:
+    for slug, section in FLAT_UPLOADS.items():
         source = ROOT / f'{slug}.md'
-        if source.is_file() and not (ROOT / 'content/life' / source.name).exists():
-            sources.append((source, 'life'))
+        folder = 'posts' if section == 'blog' else 'life'
+        if source.is_file() and not (ROOT / 'content' / folder / source.name).exists():
+            sources.append((source, section))
     for source, section in sorted(sources, key=lambda item: str(item[0])):
         if source.name.startswith('_'):
             continue
@@ -216,12 +220,12 @@ def post_path(post: dict) -> str:
 
 
 def figure_source(figure: dict) -> Path:
-    """Find known album photos even when a browser upload flattened their paths."""
+    """Find images from known root uploads while preserving their published URLs."""
     relative = figure['image'].lstrip('/')
     source = ROOT / relative
     if not source.is_file():
-        for slug in FLAT_LIFE_UPLOADS:
-            if relative.startswith(f'assets/images/{slug}/'):
+        for slug in FLAT_UPLOADS:
+            if relative.startswith((f'assets/images/{slug}/', f'assets/notes/{slug}/')):
                 fallback = ROOT / Path(relative).name
                 if fallback.is_file():
                     return fallback

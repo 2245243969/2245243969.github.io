@@ -1,0 +1,13 @@
+{
+  "kind": "concept",
+  "handwritten": [
+    {
+      "id": "llm-wiki-manuscript",
+      "image": "assets/notes/llm-wiki/llm-wiki-manuscript.jpg",
+      "width": 1280,
+      "height": 1707,
+      "caption": "手稿原图：LLM Wiki 的思路、三层结构与操作。",
+      "caption_en": "Original handwritten notes on the LLM Wiki idea, its three layers, and operations."
+    }
+  ]
+}
