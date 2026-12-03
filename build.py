@@ -35,6 +35,9 @@ BLOG_CATEGORIES = {
     '概念理解': 'post/concepts/index.html',
     '碎碎念': 'post/musings/index.html',
 }
+# Compatibility for the Shengsi album uploaded without its folders.
+# The normal content directory takes priority if the files are later moved.
+FLAT_LIFE_UPLOADS = ('zhoushan-shengsi-2026',)
 
 
 def bilingual(text: str) -> str:
@@ -173,6 +176,10 @@ def load_posts() -> list[dict]:
     posts = []
     sources = [(source, 'blog') for source in (ROOT / 'content/posts').glob('*.md')]
     sources += [(source, 'life') for source in (ROOT / 'content/life').glob('*.md')]
+    for slug in FLAT_LIFE_UPLOADS:
+        source = ROOT / f'{slug}.md'
+        if source.is_file() and not (ROOT / 'content/life' / source.name).exists():
+            sources.append((source, 'life'))
     for source, section in sorted(sources, key=lambda item: str(item[0])):
         if source.name.startswith('_'):
             continue
@@ -208,9 +215,22 @@ def post_path(post: dict) -> str:
     return f'{directory}/{post["slug"]}/index.html'
 
 
+def figure_source(figure: dict) -> Path:
+    """Find known album photos even when a browser upload flattened their paths."""
+    relative = figure['image'].lstrip('/')
+    source = ROOT / relative
+    if not source.is_file():
+        for slug in FLAT_LIFE_UPLOADS:
+            if relative.startswith(f'assets/images/{slug}/'):
+                fallback = ROOT / Path(relative).name
+                if fallback.is_file():
+                    return fallback
+    return source
+
+
 def paper_figure(figure: dict, prefix: str) -> str:
     relative = figure['image'].lstrip('/')
-    version = hashlib.sha256((ROOT / relative).read_bytes()).hexdigest()[:12]
+    version = hashlib.sha256(figure_source(figure).read_bytes()).hexdigest()[:12]
     src = ESC(prefix + relative + '?v=' + version, quote=True)
     caption = ESC(figure['caption'])
     caption_en = ESC(figure['caption_en'])
@@ -336,6 +356,15 @@ def build(destination: Path) -> None:
     if (destination / 'assets').resolve() != (ROOT / 'assets').resolve():
         shutil.copytree(ROOT / 'assets', destination / 'assets', dirs_exist_ok=True)
     posts = load_posts()
+    for post in posts:
+        paper = post.get('paper') or {}
+        for figure in [*paper.get('figures', {}).values(), *paper.get('handwritten', [])]:
+            relative = figure['image'].lstrip('/')
+            source = figure_source(figure)
+            if source != ROOT / relative:
+                target = destination / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
     blog_posts = [post for post in posts if post['section'] == 'blog']
     life_posts = [post for post in posts if post['section'] == 'life']
     life_empty = '<div class="empty"><p>暂无生活记录。<span class="translation" lang="en">No life updates yet.</span></p></div>'
