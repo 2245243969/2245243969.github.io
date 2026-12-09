@@ -1,0 +1,32 @@
+{
+  "kind": "musing",
+  "figures": {
+    "book-cover": {
+      "id": "klara-book-cover",
+      "image": "assets/images/klara-and-the-sun/klara-book-cover.jpg",
+      "caption": "石黑一雄《Klara and the Sun》书封。",
+      "caption_en": "Klara and the Sun by Kazuo Ishiguro.",
+      "width": 3024,
+      "height": 4032,
+      "max_width": 360
+    }
+  },
+  "handwritten": [
+    {
+      "id": "klara-manuscript-1",
+      "image": "assets/images/klara-and-the-sun/klara-manuscript-1.jpg",
+      "caption": "手写原稿，第 1 页，2026 年 12 月 9 日。",
+      "caption_en": "Original handwritten note, page 1, December 9, 2026.",
+      "width": 3024,
+      "height": 4032
+    },
+    {
+      "id": "klara-manuscript-2",
+      "image": "assets/images/klara-and-the-sun/klara-manuscript-2.jpg",
+      "caption": "手写原稿，第 2 页。",
+      "caption_en": "Original handwritten note, page 2.",
+      "width": 3024,
+      "height": 4032
+    }
+  ]
+}

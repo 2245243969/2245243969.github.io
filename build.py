@@ -40,6 +40,7 @@ BLOG_CATEGORIES = {
 FLAT_UPLOADS = {
     'zhoushan-shengsi-2026': 'life',
     'llm-wiki': 'blog',
+    'klara-and-the-sun': 'blog',
 }
 
 
