@@ -1,0 +1,29 @@
+{
+  "kind": "concept",
+  "handwritten": [
+    {
+      "id": "moses-ngram-mkn-page-1",
+      "image": "assets/notes/moses-ngram-mkn/moses-ngram-mkn-page-1.jpg",
+      "width": 1080,
+      "height": 1920,
+      "caption": "手稿第 1 页 · 最大似然估计、插值公式与延续计数",
+      "caption_en": "Page 1. Maximum likelihood, interpolation, and continuation counts."
+    },
+    {
+      "id": "moses-ngram-mkn-page-2",
+      "image": "assets/notes/moses-ngram-mkn/moses-ngram-mkn-page-2.jpg",
+      "width": 1080,
+      "height": 1920,
+      "caption": "手稿第 2 页 · 三档折扣与低阶模型的插值权重",
+      "caption_en": "Page 2. Three discounts and the weight of the lower-order model."
+    },
+    {
+      "id": "moses-ngram-mkn-page-3",
+      "image": "assets/notes/moses-ngram-mkn/moses-ngram-mkn-page-3.jpg",
+      "width": 1080,
+      "height": 1920,
+      "caption": "手稿第 3 页 · 递归边界与整句概率",
+      "caption_en": "Page 3. Recursion boundaries and sentence probability."
+    }
+  ]
+}
