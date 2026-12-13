@@ -1,89 +1,182 @@
 ---
-title: Moses 的 n-gram 语言模型：从词频到整句概率
+title: Moses 的 n-grams 语言模型
 date: 2026-12-12
 category: 概念理解
-summary: 用“海面很平静”这个例子，理解延续计数、三档折扣和低阶插值，再把每一步的预测连成整句概率。
-summary_en: A worked example of how continuation counts, three discounts, and lower-order interpolation give a sentence its probability.
+summary: n-grams 语言模型用的是插值式 modified Kneser-Ney 平滑。
 draft: false
 ---
 
-给“海面 很”续一个词，可以数数训练语料里接下来出现过什么。但如果“湖面 很”在语料里只出现过一次，我们该有多相信这一次观察？Moses 可以用 KenLM 给候选译文打分。这里整理的是 KenLM 的 lmplz 所用的插值式 Modified Kneser–Ney（MKN）平滑。[Moses 手册的语言模型章节](https://www2.statmt.org/moses/manual/html/language-models.html)
+n-grams 语言模型用的是插值式 modified Kneser-Ney 平滑。
 
-## 从滑动窗口到零概率
+## 1. 从滑动窗口得到原始概率
 
-以三元模型为例，把一句话切成 token，用三个 token 宽的窗口依次向右移动。前两个 token 是历史 $h$，最后一个是要预测的 $w$。记 $c(hw)$ 为整个片段的出现次数。对出现过的历史，最大似然估计就是数一数，在它的所有后续词中，$w$ 占多大比例。
-
-$$
-P_{\mathrm{MLE}}(w\mid h)=\frac{c(hw)}{\sum_v c(hv)}
-$$
-
-假设语料中“海面 很 平静”出现 3 次，“海面 很 辽阔”出现 1 次，“湖面 很 平静”出现 1 次，相关的三元组合只有这三种。那么“海面 很”之后接“平静”的概率是 $3/4$，而“湖面 很”之后接“辽阔”的概率是 0。后一句在语言上完全说得通，但只要有一步的条件概率为 0，整句各步概率的乘积也会变成 0。
-
-## 缩短历史时，低阶模型数什么
-
-设模型的最高阶为 $N$，当前阶为 $n$，预测时的历史包含 $n-1$ 个 token。最高阶直接使用原始计数。转到低阶时，MKN 通常改用**延续计数**，即有多少种不同的前接词 $x$ 曾出现在 $hw$ 左边。
+$h$ 表示前面的历史，$w$ 表示要预测的 token，$c(hw)$ 表示 $h$ 后面紧跟 $w$ 在训练语料中出现了多少次。最直接的是最大似然估计：
 
 $$
-C_{\mathrm{KN}}(hw)=N_{1+}(\bullet\,hw)=\bigl|\{x:c(xhw)>0\}\bigr|
+P_{\mathrm{MLE}}(w\mid h)=\frac{c(hw)}{\sum_v c(hw)}
 $$
 
-这里的圆点给前接词留了一个位置，下标 $1+$ 表示这个组合至少出现过一次。仍看上面的例子，“很 平静”一共出现 4 次，左边出现过“海面”和“湖面”，所以它的二元有效计数是 **2**。“很 辽阔”只接在“海面”之后，有效计数是 **1**。即使再重复一百次“海面 很 平静”，只要没有新的前接词，这个 2 就不会变。历史缩短到“很”时，这个计数告诉我们，哪些后续词能在多种上下文里接得上。
+现在有的问题是，MLE 可很好地描述训练语料里的短语出现规律，但训练语料是有限的，一些合理的序列可能未被观察到。当 $c(hw)=0$ 时，$P_{\mathrm{MLE}}(w\mid h)=0$。由于整句概率是各位置条件概率的乘积，若有一个没有在训练 corpus 出现的序列，就会使整个句子的估计概率为 0。为缓解这种问题，需要采用插值式 modified Kneser-Ney 平滑，利用较短上下文的统计信息，为未见组合分配概率。
 
-以下统一用 $C_{\mathrm{KN}}(hw)$ 表示当前阶采用的有效计数，分母记作 $C_{\mathrm{KN}}(h)=\sum_v C_{\mathrm{KN}}(hv)$。这里的分母必须在**同一阶**对所有后续词求和。KenLM 对句首另作处理，以句首标记开头的片段沿用原始计数。[Heafield 等，§3.2–3.4](https://aclanthology.org/P13-2121/)
+## 2. Modified Kneser-Ney 的核心公式
 
-## 折扣怎样给低阶模型留出概率
+设 model 的最高阶为 $N$，当前阶为 $n$，阶为 n-gram 中 token 的个数 $n$。$h'$ 表示 $h$ 的最长真后缀（the longest proper suffix）。
 
-对于出现过的历史 $h$，记 $h'$ 为删去最左边一个 token 后的后缀。例如，$h$ 是“湖面 很”时，$h'$ 就是“很”。插值公式把当前阶的折扣贡献 $u_n$ 和低一阶的预测加在一起。
-
-$$
-P_n(w\mid h)=u_n(w\mid h)+\gamma(h)P_{n-1}(w\mid h')
-$$
-
-令 $a=C_{\mathrm{KN}}(hw)$，当前阶的贡献为
-
-$$
-u_n(w\mid h)=\frac{\max\{a-D(a),0\}}{C_{\mathrm{KN}}(h)}
-$$
-
-**三档折扣。** 有效计数为 1 时减去 $D_1$，为 2 时减去 $D_2$，达到 3 及以上时都减去 $D_{3+}$。计数为 0 时取 $D(0)=0$。为估计这三档折扣，先固定阶数，记 $n_r$ 为有效计数恰好等于 $r$ 的不同 n-gram 的个数。比如，$n_2$ 数的是有多少种片段各出现两次（低阶按延续计数），每种片段只算一个。下面各式使用当前阶的 $n_1,n_2,n_3,n_4$，并假定分母非零。
-
-$$
-Y=\frac{n_1}{n_1+2n_2}
-$$
+if $h$ 是长度为 $n-1$ 的符号序列：
 
 $$
 \begin{aligned}
-D_1 &= 1-2Y\frac{n_2}{n_1} \\
-D_2 &= 2-3Y\frac{n_3}{n_2} \\
-D_{3+} &= 3-4Y\frac{n_4}{n_3}
+h &= w_{i-n+1}^{i-1} \\
+  &= (w_{i-n+1},w_{i-n+2},\ldots,w_{i-1})
 \end{aligned}
 $$
 
-**低阶模型分到多少？** 对固定的 $h$，把所有候选词的当前阶贡献加起来，余下的概率质量就是插值权重。
+则 $h'$ 为：
 
 $$
-\gamma(h)=1-\sum_v u_n(v\mid h)
+\begin{aligned}
+h' &\overset{\mathrm{def}}{=} w_{i-n+2}^{i-1} \\
+   &= (w_{i-n+2},\ldots,w_{i-1})
+\end{aligned}
 $$
 
-假设在前面的例子里，训练好的三元模型取 $D_1=0.6$。“湖面 很”只有一个后续词“平静”，计数为 1。折扣后，它在当前阶的贡献是 $0.4$，另外 $0.6$ 交给二元模型分配。这样，“辽阔”虽然没有三元计数，仍能获得 $0.6\,P_2(\text{辽阔}\mid\text{很})$；“平静”除了自己的 $0.4$，也能分到低阶预测的一份。低阶分布的概率和为 1，因此重新分配后，总概率仍为 1。
+（其实就是 $h$ 的最后一个 token……）
 
-## 递归到哪里停止
+插值式 MKN 的核心公式为：
 
-如果 $C_{\mathrm{KN}}(h)=0$，说明整个历史都没有可用计数，这时直接取 $P_n(w\mid h)=P_{n-1}(w\mid h')$。这与上例中“见过历史，但没见过某个后续词”是两种情况。每降一阶，历史就少一个 token，直到一元模型面对空历史 $\epsilon$。
+$$
+\begin{aligned}
+& P_n(w\mid h) \\
+&= \frac{\max\{C_{\mathrm{KN}}(hw)-D(C_{\mathrm{KN}}(hw)),0\}}{C_{\mathrm{KN}}(h)} \\
+&\quad +\gamma(h)P_{n-1}(w\mid h')
+\end{aligned}
+$$
 
-沿用手稿的一元插值设定，在可预测词表 $V$ 上取均匀的零阶分布 $P_0(w)=1/|V|$，于是
+$C_{\mathrm{KN}}(\cdot)$ 为有效计数。
+
+if $n=N$，则 $C_{\mathrm{KN}}(hw)=c(hw)$。
+
+if $n<N$，则使用延续计数（continuation count），为 n-gram 所匹配的不同上下文的数量，即
+
+$$
+\begin{aligned}
+C_{\mathrm{KN}}(hw)&=N_{1+}(\bullet\,hw) \\
+&=\lvert\{x:c(xhw)>0\}\rvert
+\end{aligned}
+$$
+
+其中，$\bullet$ 为延续占位符（continuation skip），占据 $hw$ 最左边的一个 token 位置，可以是任何词。$\lvert\bullet\rvert$ 是集合中元素的个数，这里表示不同前接词 $x$ 的个数。
+
+$$
+C_{\mathrm{KN}}(hw)=N_{1+}(\bullet\,hw)=\lvert\{x:c(xhw)>0\}\rvert
+$$
+
+其中 $N_{1+}(\cdot)$ 是一个计数算子，定义为在占位符 $\bullet$ 处，至少出现一次不同填充词的数量。下标 $1+$ 的含义是频率 $\geq 1$。$C_{\mathrm{KN}}(hw)$ 是 $hw$ 的延续计数，其为词汇表 $\Sigma$ 中那些能够作为 $hw$ 的前接词，并且使 $xhw$ 在 training corpus 中至少出现一次的不同 token $x$ 的个数。
+
+$D(c)$ 为分段折扣。对计数 $1,2,3+$ 使用不同折扣。MKN 按 n-gram 的有效计数分段：
+
+$$
+D(c)=\begin{cases}
+0,&c=0 \\
+D_1,&c=1 \\
+D_2,&c=2 \\
+D_3,&c\geq 3
+\end{cases}
+$$
+
+here，令 $Y=\dfrac{n_1}{n_1+2n_2}$，则
+
+$$
+\begin{cases}
+D_1=1-2Y\dfrac{n_1}{n_2} \\[6pt]
+D_2=2-3Y\dfrac{n_3}{n_2} \\[6pt]
+D_{3+}=3-4Y\dfrac{n_4}{n_3}
+\end{cases}
+$$
+
+$D_1,D_2,D_3$ 由 training corpus 上的 frequency-of-frequency 统计量 $n_1,n_2,n_3,n_4$ 估计。$n_r$ means 恰好出现 $r$ 次的 n-gram 类型数。
+
+$u_n(w\mid h)$：当前阶的折扣贡献。
+
+$$
+\begin{aligned}
+&u_n(w\mid h)\\
+&=\frac{\max\{C_{\mathrm{KN}}(hw)-D(C_{\mathrm{KN}}(hw)),0\}}{C_{\mathrm{KN}}(h)}
+\end{aligned}
+$$
+
+$\gamma(h)$：归一化后留给低阶的概率质量。
+
+当前阶所有 $w$ 上的概率之和必须为 1：
+
+$$
+\sum_w P_n(w\mid h)=1
+$$
+
+有：
+
+$$
+\sum_w u_n(w\mid h)+\gamma(h)\sum_w P_{n-1}(w\mid h')=1
+$$
+
+而 $\sum_w P_{n-1}(w\mid h')=1$，低阶分布本身已经归一化。
+
+则：
+
+$$
+\gamma(h)=1-\sum_w u_n(w\mid h)
+$$
+
+也就是说，$\gamma(h)$ 为当前阶折扣所释放的总概率质量。
+
+## 3. 递归的边界条件
+
+对于任意 $n\geq 2$，$h'$ 表示从 $h$ 中删去最左侧词后得到的后缀，则
+
+$$
+\begin{aligned}
+&P_n(w\mid h)\\
+&=\begin{cases}
+\begin{aligned}
+&u_n(w\mid h)\\
+&\quad+\gamma(h)P_{n-1}(w\mid h'),
+\end{aligned}&C_{\mathrm{KN}}(h)>0 \\[5pt]
+P_{n-1}(w\mid h'),&C_{\mathrm{KN}}(h)=0
+\end{cases}
+\end{aligned}
+$$
+
+定义空历史 $\epsilon$ 下的一元概率，取零阶分布 $P_0(w)=1/|V|$，则
 
 $$
 P_1(w)=u_1(w\mid\epsilon)+\frac{\gamma(\epsilon)}{|V|}
 $$
 
-## 把每一步连成整句概率
+## 4. 由条件概率推出整句概率
 
-设句子有 $T$ 个 token，依次为 $w_1,\ldots,w_T$。按手稿采用一个句首标记，记 $w_0$ 为句首，$w_{T+1}$ 为句尾。预测第 $i$ 个 token 时，最多保留最近 $N-1$ 个历史 token。令 $m_i=\min(i,N-1)$，历史为 $h_i=(w_{i-m_i},\ldots,w_{i-1})$；当 $m_i=0$ 时取空历史。由链式法则和这个历史长度限制，模型给出的整句概率为
+设句子 $S$ 由 $T$ 个 token 依次组成，记为 $S=(w_1,\ldots,w_T)$，其中 $w_i$ 表示第 $i$ 个位置上的 token。记 $w_0=\langle s\rangle$ 为句首标记，$w_{T+1}=\langle /s\rangle$ 为句尾标记。由链式法则：
 
 $$
-P_{\mathrm{LM}}(w_1,\ldots,w_{T+1}\mid w_0)
-=\prod_{i=1}^{T+1}P_{m_i+1}(w_i\mid h_i)
+\begin{aligned}
+&P(w_1,\ldots,w_{T+1}\mid w_0) \\
+&=\prod_{i=1}^{T+1}P(w_i\mid w_0,\ldots,w_{i-1})
+\end{aligned}
 $$
 
-以三元模型给“海面 很 平静”打分，一共乘四项：句首后出现“海面”的概率，“句首 海面”后出现“很”的概率，“海面 很”后出现“平静”的概率，以及“很 平静”后出现句尾的概率。最后这一项也要乘进去，因为模型既要预测下一个词，也要预测这句话何时结束。
+在最高阶为 $N$ 的 n-gram 模型中，每个位置最多保留最近 $N-1$ 个历史词，令
+
+$$
+\begin{aligned}
+m_i&=\min(i,N-1),\\
+h_i&=(w_{i-m},\ldots,w_{i-1})
+\end{aligned}
+$$
+
+其中 $m_i=0$ 时取 $h_i=\epsilon$。由于历史长度为 $m_i$，该位置的条件概率由第 $m_i+1$ 阶模型给出，则完整的句子概率公式为：
+
+$$
+\begin{aligned}
+&P_{\mathrm{LM}}(w_1,\ldots,w_T,\langle /s\rangle\mid\langle s\rangle) \\
+&=\prod_{i=1}^{T+1}P_{m_i+1}(w_i\mid h_i)
+\end{aligned}
+$$
