@@ -42,6 +42,7 @@ FLAT_UPLOADS = {
     'llm-wiki': 'blog',
     'klara-and-the-sun': 'blog',
     'moses-ngram-mkn': 'blog',
+    'linear-probe': 'blog',
 }
 
 
@@ -239,7 +240,9 @@ def paper_figure(figure: dict, prefix: str) -> str:
     version = hashlib.sha256(figure_source(figure).read_bytes()).hexdigest()[:12]
     src = ESC(prefix + relative + '?v=' + version, quote=True)
     caption = ESC(figure['caption'])
-    caption_en = ESC(figure['caption_en'])
+    caption_en = ESC(figure.get('caption_en', ''))
+    alt = caption + ' / ' + caption_en if caption_en else caption
+    translation = f'<span class="translation" lang="en">{caption_en}</span>' if caption_en else ''
     source = ''
     if figure.get('source'):
         source_label = ESC(figure.get('source_label', 'Zhang et al. (2024)'))
@@ -249,7 +252,7 @@ def paper_figure(figure: dict, prefix: str) -> str:
         width, height = int(figure['width']), int(figure['height'])
         wrapper = f'class="figure-image quarter-turn" style="aspect-ratio:{height}/{width};--scan-width:{100 * width / height:.6f}%"'
     figure_style = f' style="max-width:{int(figure["max_width"])}px;margin-inline:auto"' if figure.get('max_width') else ''
-    return f'''<figure class="paper-figure" id="{ESC(figure['id'], quote=True)}"{figure_style}><div {wrapper}><img src="{src}" alt="{caption} / {caption_en}" width="{figure['width']}" height="{figure['height']}" loading="lazy"></div><figcaption>{caption}<span class="translation" lang="en">{caption_en}</span>{source}</figcaption></figure>'''
+    return f'''<figure class="paper-figure" id="{ESC(figure['id'], quote=True)}"{figure_style}><div {wrapper}><img src="{src}" alt="{alt}" width="{figure['width']}" height="{figure['height']}" loading="lazy"></div><figcaption>{caption}{translation}{source}</figcaption></figure>'''
 
 
 def paper_metadata(paper: dict) -> str:
@@ -401,6 +404,7 @@ def build(destination: Path) -> None:
         section = post['section']
         parent = '../index.html' if section == 'life' else '../../' + BLOG_CATEGORIES[post['category']]
         paper = post.get('paper')
+        chinese_only = bool(paper and paper.get('language') == 'zh')
         content = markdown(post['body'], '../../', paper.get('figures') if paper else None)
         if paper and paper.get('kind') not in ('concept', 'musing'):
             originals = ''.join(paper_figure(figure, '../../') for figure in paper['handwritten'])
@@ -411,8 +415,10 @@ def build(destination: Path) -> None:
                 content += '<section class="paper-references"><h2>参考视频 · <span lang="en">Reference Videos</span></h2><ol>' + videos + '</ol></section>'
             originals = ''.join(paper_figure(figure, '../../') for figure in paper.get('handwritten', []))
             if originals:
-                content += '<section class="handwritten-originals" aria-labelledby="handwritten-title"><h2 id="handwritten-title">手稿原图 · <span lang="en">Original Handwritten Notes</span></h2>' + originals + '</section>'
-        body = f'<a class="back-link" href="{parent}">← {bilingual("返回文章列表")}</a><article class="article"><h1>{ESC(post["title"])}</h1><p class="meta"><time datetime="{post["date"]}">{post["date"]}</time> · {bilingual(post["category"])}</p>' + content + '</article>'
+                heading = '手稿原图' if chinese_only else '手稿原图 · <span lang="en">Original Handwritten Notes</span>'
+                content += '<section class="handwritten-originals" aria-labelledby="handwritten-title"><h2 id="handwritten-title">' + heading + '</h2>' + originals + '</section>'
+        category_label = ESC(post['category']) if chinese_only else bilingual(post['category'])
+        body = f'<a class="back-link" href="{parent}">← {bilingual("返回文章列表")}</a><article class="article"><h1>{ESC(post["title"])}</h1><p class="meta"><time datetime="{post["date"]}">{post["date"]}</time> · {category_label}</p>' + content + '</article>'
         pages[post_path(post)] = (post['title'], body, section)
     pages['404.html'] = ('页面未找到', '<h1>' + bilingual('页面未找到') + '</h1><p>这个页面可能已经移动，或链接有误。</p><p class="translation" lang="en">This page may have moved, or the link may be incorrect.</p><p><a href="' + CONFIG['url'] + '/">' + bilingual('返回首页') + ' →</a></p>', '')
     for path, (title, body, section) in pages.items():
